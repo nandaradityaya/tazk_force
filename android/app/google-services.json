@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "692025254481",
+    "project_id": "pushnotificationsaranajaya",
+    "storage_bucket": "pushnotificationsaranajaya.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:692025254481:android:3ddc5bcfd40b2060358e70",
+        "android_client_info": {
+          "package_name": "com.example.tazk_force"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2DzLA2bwRG_dPci_9k2D0Zpw3bX4LJpk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
