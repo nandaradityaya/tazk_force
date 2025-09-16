@@ -858,160 +858,165 @@ class _AddNewReimbursementPageState extends State<AddNewReimbursementPage> {
     }
 
     return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(90.0),
-        child: AppBar(
-          centerTitle: true,
-          title: Padding(
-            padding: const EdgeInsets.only(top: 20.0),
-            child: Text(
-              'Reimbursement',
-              style: whiteTextStyle.copyWith(
-                fontSize: 16,
-                fontWeight: semibold,
-                letterSpacing: 1,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(90.0),
+          child: AppBar(
+            centerTitle: true,
+            title: Padding(
+              padding: const EdgeInsets.only(top: 20.0),
+              child: Text(
+                'Reimbursement',
+                style: whiteTextStyle.copyWith(
+                  fontSize: 16,
+                  fontWeight: semibold,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            leading: Padding(
+              padding: const EdgeInsets.only(top: 20.0),
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back_ios),
+                color: whiteColor,
+                iconSize: 14,
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+            backgroundColor: isDarkMode ? darkColor : primaryColor,
+            elevation: 0,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(40),
               ),
             ),
           ),
-          leading: Padding(
-            padding: const EdgeInsets.only(top: 20.0),
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back_ios),
-              color: whiteColor,
-              iconSize: 14,
-              onPressed: () {
-                Navigator.pop(context);
-              },
-            ),
-          ),
-          backgroundColor: isDarkMode ? darkColor : primaryColor,
-          elevation: 0,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(40),
-            ),
-          ),
         ),
-      ),
-      body: BlocListener<ReimbursementBloc, ReimbursementState>(
-        listener: (context, state) {
-          if (state is ReimbursementCreated) {
-            Navigator.pushNamedAndRemoveUntil(
-                context, '/apply-reimbursement-success', (route) => false);
-          }
-          if (state is ReimbursementFailed) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.e)),
-            );
-          }
-        },
-        child: GestureDetector(
-          onTap: () {
-            FocusScope.of(context).unfocus(); // Menutup keyboard
+        body: BlocListener<ReimbursementBloc, ReimbursementState>(
+          listener: (context, state) {
+            if (state is ReimbursementCreated) {
+              Navigator.pushNamedAndRemoveUntil(
+                  context, '/apply-reimbursement-success', (route) => false);
+            }
+            if (state is ReimbursementFailed) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(state.e)),
+              );
+            }
           },
-          behavior:
-              HitTestBehavior.opaque, // Penting agar area kosong bisa disentuh
-          child: body(),
+          child: GestureDetector(
+            onTap: () {
+              FocusScope.of(context).unfocus(); // Menutup keyboard
+            },
+            behavior: HitTestBehavior
+                .opaque, // Penting agar area kosong bisa disentuh
+            child: body(),
+          ),
         ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: CustomFilledButton(
-          title: 'Kirim',
-          color: isReimburseLimitExceeded ? secondaryColor : primaryColor,
-          isLoading: isLoading, // Use isLoading parameter
-          onPressed: isLoading || isReimburseLimitExceeded
-              ? null
-              : () async {
-                  if (isLoading) return;
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(defaultMargin),
+            child: CustomFilledButton(
+              title: 'Kirim',
+              color: isReimburseLimitExceeded ? secondaryColor : primaryColor,
+              isLoading: isLoading, // Use isLoading parameter
+              onPressed: isLoading || isReimburseLimitExceeded
+                  ? null
+                  : () async {
+                      if (isLoading) return;
 
-                  if (descriptionCtrl.text.isEmpty || amountCtrl.text.isEmpty) {
-                    showCustomSnackbarDanger(
-                        context, 'Mohon lengkapi semua data');
-                    return;
-                  }
+                      if (descriptionCtrl.text.isEmpty ||
+                          amountCtrl.text.isEmpty) {
+                        showCustomSnackbarDanger(
+                            context, 'Mohon lengkapi semua data');
+                        return;
+                      }
 
-                  setState(() {
-                    isLoading = true;
-                  });
+                      setState(() {
+                        isLoading = true;
+                      });
 
-                  String cleanedAmount = cleanInput(amountCtrl.text);
+                      String cleanedAmount = cleanInput(amountCtrl.text);
 
-                  PlatformFile? finalAttachment1;
-                  PlatformFile? finalAttachment2;
-                  PlatformFile? finalAttachment3;
+                      PlatformFile? finalAttachment1;
+                      PlatformFile? finalAttachment2;
+                      PlatformFile? finalAttachment3;
 
-                  // Kompres dan konversi file dari kamera
-                  if (_selectedImage1 != null) {
-                    final compressed = await compressImage(_selectedImage1!);
-                    if (compressed != null) {
-                      finalAttachment1 =
-                          await convertFileToPlatformFile(compressed);
-                    }
-                  } else if (attachmentFile1 != null &&
-                      attachmentFile1!.path != null) {
-                    final compressed =
-                        await compressImage(File(attachmentFile1!.path!));
-                    if (compressed != null) {
-                      finalAttachment1 =
-                          await convertFileToPlatformFile(compressed);
-                    }
-                  }
+                      // Kompres dan konversi file dari kamera
+                      if (_selectedImage1 != null) {
+                        final compressed =
+                            await compressImage(_selectedImage1!);
+                        if (compressed != null) {
+                          finalAttachment1 =
+                              await convertFileToPlatformFile(compressed);
+                        }
+                      } else if (attachmentFile1 != null &&
+                          attachmentFile1!.path != null) {
+                        final compressed =
+                            await compressImage(File(attachmentFile1!.path!));
+                        if (compressed != null) {
+                          finalAttachment1 =
+                              await convertFileToPlatformFile(compressed);
+                        }
+                      }
 
-                  // Kompres dan konversi file dari kamera
-                  if (_selectedImage2 != null) {
-                    final compressed = await compressImage(_selectedImage2!);
-                    if (compressed != null) {
-                      finalAttachment2 =
-                          await convertFileToPlatformFile(compressed);
-                    }
-                  } else if (attachmentFile2 != null &&
-                      attachmentFile2!.path != null) {
-                    final compressed =
-                        await compressImage(File(attachmentFile2!.path!));
-                    if (compressed != null) {
-                      finalAttachment2 =
-                          await convertFileToPlatformFile(compressed);
-                    }
-                  }
+                      // Kompres dan konversi file dari kamera
+                      if (_selectedImage2 != null) {
+                        final compressed =
+                            await compressImage(_selectedImage2!);
+                        if (compressed != null) {
+                          finalAttachment2 =
+                              await convertFileToPlatformFile(compressed);
+                        }
+                      } else if (attachmentFile2 != null &&
+                          attachmentFile2!.path != null) {
+                        final compressed =
+                            await compressImage(File(attachmentFile2!.path!));
+                        if (compressed != null) {
+                          finalAttachment2 =
+                              await convertFileToPlatformFile(compressed);
+                        }
+                      }
 
-                  if (_selectedImage3 != null) {
-                    final compressed = await compressImage(_selectedImage3!);
-                    if (compressed != null) {
-                      finalAttachment3 =
-                          await convertFileToPlatformFile(compressed);
-                    }
-                  } else if (attachmentFile3 != null &&
-                      attachmentFile3!.path != null) {
-                    final compressed =
-                        await compressImage(File(attachmentFile3!.path!));
-                    if (compressed != null) {
-                      finalAttachment3 =
-                          await convertFileToPlatformFile(compressed);
-                    }
-                  }
+                      if (_selectedImage3 != null) {
+                        final compressed =
+                            await compressImage(_selectedImage3!);
+                        if (compressed != null) {
+                          finalAttachment3 =
+                              await convertFileToPlatformFile(compressed);
+                        }
+                      } else if (attachmentFile3 != null &&
+                          attachmentFile3!.path != null) {
+                        final compressed =
+                            await compressImage(File(attachmentFile3!.path!));
+                        if (compressed != null) {
+                          finalAttachment3 =
+                              await convertFileToPlatformFile(compressed);
+                        }
+                      }
 
-                  if (selectedReimburseType != null &&
-                      descriptionCtrl.text.isNotEmpty &&
-                      amountCtrl.text.isNotEmpty) {
-                    context.read<ReimbursementBloc>().add(
-                          ReimbursementCreate(
-                            dateReimburse: DateTime.now().toString(),
-                            reimburseTypeId:
-                                selectedReimburseType!.idReimburseType!,
-                            amount: double.parse(cleanedAmount),
-                            description: descriptionCtrl.text,
-                            attachment:
-                                finalAttachment1, // gunakan hasil dari kamera/file picker
-                            attachment2: finalAttachment2,
-                            attachment3: finalAttachment3,
-                          ),
-                        );
-                  }
-                },
-        ),
-      ),
-    );
+                      if (selectedReimburseType != null &&
+                          descriptionCtrl.text.isNotEmpty &&
+                          amountCtrl.text.isNotEmpty) {
+                        context.read<ReimbursementBloc>().add(
+                              ReimbursementCreate(
+                                dateReimburse: DateTime.now().toString(),
+                                reimburseTypeId:
+                                    selectedReimburseType!.idReimburseType!,
+                                amount: double.parse(cleanedAmount),
+                                description: descriptionCtrl.text,
+                                attachment:
+                                    finalAttachment1, // gunakan hasil dari kamera/file picker
+                                attachment2: finalAttachment2,
+                                attachment3: finalAttachment3,
+                              ),
+                            );
+                      }
+                    },
+            ),
+          ),
+        ));
   }
 
   Future<File> compressImageCamera(String imagePath) async {

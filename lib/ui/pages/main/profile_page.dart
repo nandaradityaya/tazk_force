@@ -202,7 +202,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               backgroundColor: Colors.transparent,
                               builder: (BuildContext context) {
                                 return Container(
-                                  height: 200,
+                                  height: 220,
                                   decoration: BoxDecoration(
                                     color: whiteColor,
                                     borderRadius: const BorderRadius.only(
@@ -243,7 +243,8 @@ class _ProfilePageState extends State<ProfilePage> {
                                                   (route) => false);
                                             },
                                           ),
-                                        )
+                                        ),
+                                        const SizedBox(height: 32),
                                       ],
                                     ),
                                   ),

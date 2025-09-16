@@ -475,129 +475,130 @@ class _ApplyLeaveState extends State<ApplyLeave> {
     }
 
     return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(90.0),
-        child: AppBar(
-          centerTitle: true,
-          title: Padding(
-            padding: const EdgeInsets.only(top: 20.0),
-            child: Text(
-              'Pengajuan Izin',
-              style: whiteTextStyle.copyWith(
-                fontSize: 16,
-                fontWeight: semibold,
-                letterSpacing: 1,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(90.0),
+          child: AppBar(
+            centerTitle: true,
+            title: Padding(
+              padding: const EdgeInsets.only(top: 20.0),
+              child: Text(
+                'Pengajuan Izin',
+                style: whiteTextStyle.copyWith(
+                  fontSize: 16,
+                  fontWeight: semibold,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            leading: Padding(
+              padding: const EdgeInsets.only(top: 20.0),
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back_ios),
+                color: whiteColor,
+                iconSize: 14,
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+            backgroundColor: isDarkMode ? darkColor : primaryColor,
+            elevation: 0,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(40),
               ),
             ),
           ),
-          leading: Padding(
-            padding: const EdgeInsets.only(top: 20.0),
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back_ios),
-              color: whiteColor,
-              iconSize: 14,
-              onPressed: () {
-                Navigator.pop(context);
-              },
-            ),
-          ),
-          backgroundColor: isDarkMode ? darkColor : primaryColor,
-          elevation: 0,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(40),
-            ),
-          ),
         ),
-      ),
-      body: BlocListener<LeaveBloc, LeaveState>(
-        listener: (context, state) {
-          if (state is LeaveApplied) {
-            showCustomSnackbarSuccess(context, "Pengajuan izin berhasil!");
-            // Arahkan ke ApplyLeaveSuccess
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const ApplyLeaveSuccess()),
-            );
-          } else if (state is LeaveFailed) {
-            showCustomSnackbarDanger(context, state.error);
-          }
-        },
-        child: GestureDetector(
-          onTap: () {
-            FocusScope.of(context).unfocus(); // Menutup keyboard
+        body: BlocListener<LeaveBloc, LeaveState>(
+          listener: (context, state) {
+            if (state is LeaveApplied) {
+              showCustomSnackbarSuccess(context, "Pengajuan izin berhasil!");
+              // Arahkan ke ApplyLeaveSuccess
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => const ApplyLeaveSuccess()),
+              );
+            } else if (state is LeaveFailed) {
+              showCustomSnackbarDanger(context, state.error);
+            }
           },
-          behavior:
-              HitTestBehavior.opaque, // Penting agar area kosong bisa disentuh
-          child: Stack(
-            children: [
-              body(),
-              if (isLoading)
-                const Center(
-                  child: CircularProgressIndicator(),
-                ),
-            ],
+          child: GestureDetector(
+            onTap: () {
+              FocusScope.of(context).unfocus(); // Menutup keyboard
+            },
+            behavior: HitTestBehavior
+                .opaque, // Penting agar area kosong bisa disentuh
+            child: Stack(
+              children: [
+                body(),
+                if (isLoading)
+                  const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+              ],
+            ),
           ),
         ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: CustomFilledButton(
-          title: 'Kirim',
-          color: isLeaveLimitExceeded ? secondaryColor : primaryColor,
-          onPressed: isLeaveLimitExceeded
-              ? null
-              : () async {
-                  if (reasonCtrl.text.isNotEmpty) {
-                    setState(() {
-                      isLoading = true;
-                    });
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(defaultMargin),
+            child: CustomFilledButton(
+              title: 'Kirim',
+              color: isLeaveLimitExceeded ? secondaryColor : primaryColor,
+              onPressed: isLeaveLimitExceeded
+                  ? null
+                  : () async {
+                      if (reasonCtrl.text.isNotEmpty) {
+                        setState(() {
+                          isLoading = true;
+                        });
 
-                    File? compressedFile;
-                    PlatformFile? finalAttachment;
+                        File? compressedFile;
+                        PlatformFile? finalAttachment;
 
-                    if (_selectedImage != null) {
-                      // Jika dari kamera
-                      compressedFile = await compressImage(_selectedImage!);
-                      if (compressedFile != null) {
-                        finalAttachment =
-                            await convertFileToPlatformFile(compressedFile);
+                        if (_selectedImage != null) {
+                          // Jika dari kamera
+                          compressedFile = await compressImage(_selectedImage!);
+                          if (compressedFile != null) {
+                            finalAttachment =
+                                await convertFileToPlatformFile(compressedFile);
+                          }
+                        } else if (attachmentFile != null &&
+                            attachmentFile!.path != null) {
+                          // Jika dari file picker
+                          compressedFile =
+                              await compressImage(File(attachmentFile!.path!));
+                          if (compressedFile != null) {
+                            finalAttachment =
+                                await convertFileToPlatformFile(compressedFile);
+                          }
+                        }
+
+                        final leave = LeaveModel(
+                          employeeId: employee!.idEmployee,
+                          dateStart: dateRange.start,
+                          dateEnd: dateRange.end,
+                          leaveType: selectedLeaveType?.name,
+                          reason: reasonCtrl.text,
+                          attachment: finalAttachment?.name ?? '',
+                          status: "Pending",
+                        );
+
+                        context
+                            .read<LeaveBloc>()
+                            .add(SubmitLeave(leave, finalAttachment));
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('Mohon lengkapi semua data')),
+                        );
                       }
-                    } else if (attachmentFile != null &&
-                        attachmentFile!.path != null) {
-                      // Jika dari file picker
-                      compressedFile =
-                          await compressImage(File(attachmentFile!.path!));
-                      if (compressedFile != null) {
-                        finalAttachment =
-                            await convertFileToPlatformFile(compressedFile);
-                      }
-                    }
-
-                    final leave = LeaveModel(
-                      employeeId: employee!.idEmployee,
-                      dateStart: dateRange.start,
-                      dateEnd: dateRange.end,
-                      leaveType: selectedLeaveType?.name,
-                      reason: reasonCtrl.text,
-                      attachment: finalAttachment?.name ?? '',
-                      status: "Pending",
-                    );
-
-                    context
-                        .read<LeaveBloc>()
-                        .add(SubmitLeave(leave, finalAttachment));
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Mohon lengkapi semua data')),
-                    );
-                  }
-                },
-        ),
-      ),
-    );
+                    },
+            ),
+          ),
+        ));
   }
 
   Future pickDateRange() async {

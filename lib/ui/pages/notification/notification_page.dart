@@ -106,21 +106,20 @@ class NotificationPage extends StatelessWidget {
                 ],
               ),
             ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 20),
-                child: CustomFilledButton(
-                  title: 'Kembali',
-                  color: secondaryColor,
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/home');
-                  },
-                ),
-              ),
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          child: CustomFilledButton(
+            title: 'Kembali',
+            color: secondaryColor,
+            onPressed: () {
+              Navigator.pushNamed(context, '/home');
+            },
+          ),
         ),
       ),
     );

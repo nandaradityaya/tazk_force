@@ -11,6 +11,11 @@ import 'package:tazk_force/shared/theme_provider.dart';
 // ignore: depend_on_referenced_packages
 import 'package:provider/provider.dart';
 
+// Tambahan untuk PDF
+import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
+
 void navigateToPayrollDetail(BuildContext context, int idPayroll) {
   Navigator.push(
     context,
@@ -42,15 +47,120 @@ class _PayrollDetailPageState extends State<PayrollDetailPage> {
     super.initState();
   }
 
+  // Fungsi generate PDF
+  Future<void> _generatePdf(PayrollDetailModel detail) async {
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        build: (context) => [
+          pw.Center(
+            child: pw.Text("Slip Gaji",
+                style:
+                    pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          ),
+          pw.SizedBox(height: 20),
+
+          // Bagian Data Karyawan
+          pw.Text("Informasi Karyawan",
+              style:
+                  pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 10),
+          pw.Table.fromTextArray(
+            headerAlignment: pw.Alignment.centerLeft,
+            cellAlignment: pw.Alignment.centerLeft,
+            data: [
+              ["Office", detail.office ?? ""],
+              ["Nama Karyawan", "${detail.firstname} ${detail.lastname}"],
+              ["NIP", detail.nip ?? ""],
+              ["Jabatan", detail.jabatan ?? ""],
+              [
+                "No Rekening",
+                "${detail.bankName ?? ""} ${detail.bankAccountNo ?? ""}"
+              ],
+            ],
+          ),
+          pw.SizedBox(height: 20),
+
+          // Pendapatan
+          pw.Text("Pendapatan",
+              style:
+                  pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 10),
+          pw.Table.fromTextArray(
+            headers: ["Keterangan", "Jumlah"],
+            data: [
+              ["Gaji Pokok", _formatNumber(detail.gajiPokok)],
+              ["Tunjangan Jabatan", _formatNumber(detail.tunjanganJabatan)],
+              [
+                "Tunjangan Operasional",
+                _formatNumber(detail.tunjanganOperasional)
+              ],
+              ["Tunjangan Pulsa", _formatNumber(detail.tunjanganPulsa)],
+              ["Tunjangan Lainnya", _formatNumber(detail.tunjanganLainnya)],
+              ["Tax Allowance", _formatNumber(detail.tunjanganTax)],
+              ["Lembur", _formatNumber(detail.tunjanganLemburJam)],
+              ["TOTAL", _formatNumber(detail.totalPendapatan)],
+            ],
+          ),
+          pw.SizedBox(height: 20),
+
+          // Potongan
+          pw.Text("Potongan",
+              style:
+                  pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 10),
+          pw.Table.fromTextArray(
+            headers: ["Keterangan", "Jumlah"],
+            data: [
+              ["Potongan Absen", _formatNumber(detail.iuranAlpha)],
+              [
+                "Potongan Keterlambatan",
+                _formatNumber(detail.iuranKeterlambatan)
+              ],
+              ["Potongan Tidak CI/CO", _formatNumber(detail.iuranCico)],
+              ["Jaminan Pensiun", _formatNumber(detail.iuranDplk)],
+              ["Potongan PPH21", _formatNumber(detail.iuranPph)],
+              ["Potongan Lainnya", _formatNumber(detail.iuranLainnya ?? 0)],
+              ["TOTAL", _formatNumber(detail.totalPotongan)],
+            ],
+          ),
+          pw.SizedBox(height: 20),
+
+          // Sub Total & Take Home Pay
+          pw.Text("Ringkasan",
+              style:
+                  pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 10),
+          pw.Table.fromTextArray(
+            headerAlignment: pw.Alignment.centerLeft,
+            cellAlignment: pw.Alignment.centerLeft,
+            data: [
+              ["Sub Total", _formatNumber(detail.total)],
+              ["Pinjaman Koperasi", _formatNumber(detail.iuranPinjaman)],
+              ["Iuran Koperasi", _formatNumber(detail.iuranKoperasi)],
+              ["Iuran Baziz", _formatNumber(detail.iuranBazis)],
+              ["Take Home Pay", _formatNumber(detail.total)],
+            ],
+          ),
+        ],
+      ),
+    );
+
+    await Printing.layoutPdf(onLayout: (format) async => pdf.save());
+  }
+
+  static String _formatNumber(num? value) {
+    return NumberFormat("#,##0", "id_ID").format(value ?? 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
     final blackTextStyle = getBlackTextStyle(isDarkMode);
     final secondaryTextStyle = getSecondaryTextStyle(isDarkMode);
-
-    print("widget.idPayroll");
-    print(widget.idPayroll);
 
     context.read<PayrollDetailBloc>().add(FetchPayrollDetail(widget.idPayroll));
 
@@ -86,6 +196,26 @@ class _PayrollDetailPageState extends State<PayrollDetailPage> {
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
           ),
+          actions: [
+            // Tambah tombol Download PDF
+            BlocBuilder<PayrollDetailBloc, PayrollDetailState>(
+              builder: (context, state) {
+                if (state is PayrollDetailSuccess) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 20.0, right: 10),
+                    child: IconButton(
+                      icon: const Icon(Icons.download),
+                      color: whiteColor,
+                      onPressed: () {
+                        _generatePdf(state.payrollDetail);
+                      },
+                    ),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ],
         ),
       ),
       body: BlocBuilder<PayrollDetailBloc, PayrollDetailState>(
@@ -664,24 +794,11 @@ class _PayrollDetailPageState extends State<PayrollDetailPage> {
               ],
             );
           } else if (state is PayrollDetailFailure) {
-            return Center(child: Text('Error: ${state.error}'));
+            return const Center(child: Text('Error'));
           } else {
             return const SizedBox.shrink();
           }
         },
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String title, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(title, style: secondaryTextStyle),
-          Text(value, style: blackTextStyle),
-        ],
       ),
     );
   }

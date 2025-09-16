@@ -694,8 +694,8 @@ class _State extends State<CameraCheckOutExpressPage>
                 if (rotX.abs() < 30 &&
                     rotY.abs() < 30 &&
                     rotZ.abs() < 30 &&
-                    leftEyeOpen >= 0.70 &&
-                    rightEyeOpen >= 0.70 &&
+                    leftEyeOpen >= 0.60 &&
+                    rightEyeOpen >= 0.60 &&
                     smilingProb > 0.00) {
                   // Jika rotasi kepala tidak terlalu ekstrim dan landmark wajah valid
                   // Anggap ini sebagai wajah asli

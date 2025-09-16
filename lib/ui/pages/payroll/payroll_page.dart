@@ -1,3 +1,4 @@
+import 'package:animated_custom_dropdown/custom_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -11,8 +12,7 @@ import 'package:tazk_force/ui/widgets/skeleton.dart';
 import 'package:tazk_force/shared/theme_provider.dart';
 // ignore: depend_on_referenced_packages
 import 'package:provider/provider.dart';
-
-final monthYearCtrl = TextEditingController();
+import 'package:tazk_force/ui/widgets/title_menu.dart';
 
 class PayrollPage extends StatefulWidget {
   const PayrollPage({super.key});
@@ -24,6 +24,9 @@ class PayrollPage extends StatefulWidget {
 class _PayrollPageState extends State<PayrollPage> {
   bool isLoading = true;
   EmployeeModel? employee;
+  DateTime? selectedMonthYear;
+  List<String> availableMonths = [];
+  final monthYearCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -43,13 +46,51 @@ class _PayrollPageState extends State<PayrollPage> {
     });
   }
 
+  DateTime parseMonthYear(String value) {
+    final parts = value.split(' ');
+    final month = parts[0];
+    final year = int.parse(parts[1]);
+
+    final monthMap = {
+      'January': 1,
+      'February': 2,
+      'March': 3,
+      'April': 4,
+      'May': 5,
+      'June': 6,
+      'July': 7,
+      'August': 8,
+      'September': 9,
+      'October': 10,
+      'November': 11,
+      'December': 12,
+    };
+
+    return DateTime(year, monthMap[month]!);
+  }
+
   Widget body() {
     return ListView(
       padding: const EdgeInsets.symmetric(
         horizontal: 24,
       ),
       children: [
-        const SizedBox(height: 30),
+        const SizedBox(height: 20),
+        const TitleMenu(title: "Filter"),
+        const SizedBox(height: 8),
+        availableMonths.isEmpty
+            ? const Center(child: SizedBox())
+            : CustomDropdown(
+                hintText: 'Month and Year',
+                items: availableMonths,
+                controller: monthYearCtrl,
+                onChanged: (value) {
+                  setState(() {
+                    selectedMonthYear = parseMonthYear(value);
+                  });
+                },
+              ),
+        const SizedBox(height: 20),
         BlocBuilder<PayrollBloc, PayrollState>(
           builder: (context, state) {
             if (state is PayrollLoading) {
@@ -114,8 +155,44 @@ class _PayrollPageState extends State<PayrollPage> {
                 return const Center(child: CircularProgressIndicator());
               }
 
+              // 🔹 generate daftar bulan dinamis
+              if (availableMonths.isEmpty) {
+                final months = state.payrolls
+                    .where((p) => p.payrollDate != null)
+                    .map((p) => DateFormat('MMMM yyyy').format(p.payrollDate!))
+                    .toSet()
+                    .toList();
+
+                months.sort((a, b) {
+                  final dateA = parseMonthYear(a);
+                  final dateB = parseMonthYear(b);
+                  return dateB.compareTo(dateA); // descending
+                });
+
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    setState(() {
+                      availableMonths = months;
+                      // awalnya tidak pilih bulan, tampilkan semua
+                      selectedMonthYear = null;
+                    });
+                  }
+                });
+              }
+
+              // 🔹 filter payrolls by bulan & tahun
+              final filteredPayrolls = selectedMonthYear == null
+                  ? state.payrolls // kalau belum pilih bulan → tampilkan semua
+                  : state.payrolls.where((payroll) {
+                      if (payroll.payrollDate == null) return false;
+                      return payroll.payrollDate!.year ==
+                              selectedMonthYear!.year &&
+                          payroll.payrollDate!.month ==
+                              selectedMonthYear!.month;
+                    }).toList();
+
               return Column(
-                children: state.payrolls.isEmpty
+                children: filteredPayrolls.isEmpty
                     ? [
                         Center(
                           child: Text(
@@ -126,11 +203,9 @@ class _PayrollPageState extends State<PayrollPage> {
                             ),
                           ),
                         ),
-                        const SizedBox(
-                          height: 35,
-                        )
+                        const SizedBox(height: 35),
                       ]
-                    : state.payrolls.map((payroll) {
+                    : filteredPayrolls.map((payroll) {
                         return CardPayroll(
                           payrollId: payroll.idPayroll!,
                           name: payroll.name ?? "-",
@@ -144,7 +219,7 @@ class _PayrollPageState extends State<PayrollPage> {
                       }).toList(),
               );
             } else if (state is PayrollFailure) {
-              // return Center(child: Text('Error: ${state.error}'));
+              // return Center(child: Text('Error'));
               return const Center(
                   child: Text('Terjadi kesalahan. Silakan coba lagi nanti'));
             } else {

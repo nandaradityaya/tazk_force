@@ -367,85 +367,86 @@ class _ApplyOvertimeState extends State<ApplyOvertime> {
     }
 
     return Scaffold(
-      backgroundColor: lightBackgroundColor,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(90.0),
-        child: AppBar(
-          centerTitle: true,
-          title: Padding(
-            padding: const EdgeInsets.only(top: 20.0),
-            child: Text(
-              'Pengajuan lembur',
-              style: whiteTextStyle.copyWith(
-                fontSize: 16,
-                fontWeight: semibold,
-                letterSpacing: 1,
+        backgroundColor: lightBackgroundColor,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(90.0),
+          child: AppBar(
+            centerTitle: true,
+            title: Padding(
+              padding: const EdgeInsets.only(top: 20.0),
+              child: Text(
+                'Pengajuan lembur',
+                style: whiteTextStyle.copyWith(
+                  fontSize: 16,
+                  fontWeight: semibold,
+                  letterSpacing: 1,
+                ),
               ),
             ),
-          ),
-          leading: Padding(
-            padding: const EdgeInsets.only(top: 20.0),
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back_ios),
-              color: whiteColor,
-              iconSize: 14,
-              onPressed: () {
-                Navigator.pop(context);
-              },
+            leading: Padding(
+              padding: const EdgeInsets.only(top: 20.0),
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back_ios),
+                color: whiteColor,
+                iconSize: 14,
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+            backgroundColor: isDarkMode ? darkColor : primaryColor,
+            elevation: 0,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
             ),
           ),
-          backgroundColor: isDarkMode ? darkColor : primaryColor,
-          elevation: 0,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
-          ),
         ),
-      ),
-      body: BlocListener<OvertimeBloc, OvertimeState>(
-        listener: (context, state) {
-          if (state is OvertimeAdded) {
-            showCustomSnackbarSuccess(context, 'Pengajuan lembur berhasil');
-            setState(() {
-              isLoading = false;
-            });
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const ApplyOvertimeSuccess()),
-            );
-          } else if (state is OvertimeFailure) {
-            showCustomSnackbarDanger(context, state.error);
-            setState(() {
-              isLoading = false;
-            });
-          }
-        },
-        child: GestureDetector(
-          onTap: () {
-            FocusScope.of(context).unfocus(); // Menutup keyboard
+        body: BlocListener<OvertimeBloc, OvertimeState>(
+          listener: (context, state) {
+            if (state is OvertimeAdded) {
+              showCustomSnackbarSuccess(context, 'Pengajuan lembur berhasil');
+              setState(() {
+                isLoading = false;
+              });
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => const ApplyOvertimeSuccess()),
+              );
+            } else if (state is OvertimeFailure) {
+              showCustomSnackbarDanger(context, state.error);
+              setState(() {
+                isLoading = false;
+              });
+            }
           },
-          behavior:
-              HitTestBehavior.opaque, // Penting agar area kosong bisa disentuh
-          child: Stack(
-            children: [
-              body(),
-              if (isLoading)
-                const Center(
-                  child: CircularProgressIndicator(),
-                ),
-            ],
+          child: GestureDetector(
+            onTap: () {
+              FocusScope.of(context).unfocus(); // Menutup keyboard
+            },
+            behavior: HitTestBehavior
+                .opaque, // Penting agar area kosong bisa disentuh
+            child: Stack(
+              children: [
+                body(),
+                if (isLoading)
+                  const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+              ],
+            ),
           ),
         ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: CustomFilledButton(
-          title: 'Kirim',
-          color: primaryColor,
-          onPressed: _onSubmit,
-        ),
-      ),
-    );
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(defaultMargin),
+            child: CustomFilledButton(
+              title: 'Kirim',
+              color: primaryColor,
+              onPressed: _onSubmit,
+            ),
+          ),
+        ));
   }
 
   Future<File?> compressImage(File file) async {

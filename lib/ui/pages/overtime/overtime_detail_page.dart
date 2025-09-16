@@ -248,21 +248,6 @@ class _OvertimeDetailPageState extends State<OvertimeDetailPage> {
                 },
               ),
             ),
-            const Spacer(),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 20),
-                child: CustomFilledButton(
-                  title: 'Kembali',
-                  color: secondaryColor,
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                ),
-              ),
-            ),
           ],
         ),
       );
@@ -305,6 +290,19 @@ class _OvertimeDetailPageState extends State<OvertimeDetailPage> {
         ),
       ),
       body: body(),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          child: CustomFilledButton(
+            title: 'Kembali',
+            color: secondaryColor,
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),
+        ),
+      ),
     );
   }
 

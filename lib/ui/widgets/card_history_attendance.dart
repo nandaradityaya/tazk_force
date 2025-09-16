@@ -17,11 +17,13 @@ import 'package:provider/provider.dart';
 class CardHistoryAttendance extends StatefulWidget {
   final VoidCallback? onTap;
   final AbsenceModel absence;
+  final EmployeeModel employee; // 🔹 terima dari parent
 
   const CardHistoryAttendance({
     super.key,
     this.onTap,
     required this.absence,
+    required this.employee,
   });
 
   @override
@@ -29,15 +31,12 @@ class CardHistoryAttendance extends StatefulWidget {
 }
 
 class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
-  EmployeeModel? employee;
-  bool isLoading = true;
   DateTime? checkPointTime;
 
   @override
   void initState() {
     super.initState();
-    loadEmployeeData();
-    loadCheckPointTime();
+    loadCheckPointTime(); // 🔹 hanya fetch checkpoint
   }
 
   Future<void> loadCheckPointTime() async {
@@ -58,24 +57,12 @@ class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
     try {
       final result = await AbsenceService().getCheckPoints(date);
       if (result.isNotEmpty) {
-        return result
-            .first; // Ambil checkpoint pertama, diasumsikan hanya satu per tanggal
+        return result.first;
       }
     } catch (e) {
       print('Error fetching checkpoint: $e');
     }
     return null;
-  }
-
-  Future<void> loadEmployeeData() async {
-    setState(() {
-      isLoading = true;
-    });
-    final data = await fetchEmployeeData();
-    setState(() {
-      employee = data;
-      isLoading = false;
-    });
   }
 
   @override
@@ -85,71 +72,58 @@ class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
     final blackTextStyle = getBlackTextStyle(themeProvider.isDarkMode);
 
     String formatTime(DateTime? time) {
-      if (time == null) return '-'; // Tampilkan tanda "-" jika waktu null
+      if (time == null) return '-';
       return DateFormat('HH:mm').format(time);
     }
 
     String formatDate(DateTime? date) {
-      if (date == null) return '-'; // Tampilkan tanda "-" jika tanggal null
+      if (date == null) return '-';
       return DateFormat('dd MMM yyyy').format(date);
     }
 
-    // Set background and text color based on leave status
+    // Badge warna sesuai status
     Color backgroundBadge;
     Color textBadgeColor;
 
     if (widget.absence.status?.toLowerCase() == 'present' ||
         widget.absence.status?.toLowerCase() == 'hadir' ||
         widget.absence.status?.toLowerCase() == 'presence') {
-      backgroundBadge =
-          lightSuccess; // Assuming lightSuccess is defined in your theme
+      backgroundBadge = lightSuccess;
       textBadgeColor = successColor;
     } else if (widget.absence.status?.toLowerCase() == 'leave' ||
         widget.absence.status?.toLowerCase() == 'cuti') {
-      backgroundBadge =
-          lightWarning; // Assuming lightWarning is defined in your theme
+      backgroundBadge = lightWarning;
       textBadgeColor = warningColor;
     } else {
-      backgroundBadge =
-          lightDanger; // Default color if status doesn't match any condition
+      backgroundBadge = lightDanger;
       textBadgeColor = dangerColor;
     }
 
-    TextStyle textColorCheckIn = successTextStyle;
-    TextStyle textColorCheckOut = successTextStyle;
+    TextStyle textColorCheckIn = widget.absence.statusCheckIn == "On Time"
+        ? successTextStyle
+        : dangerTextStyle;
 
-    if (widget.absence.statusCheckIn != null) {
-      textColorCheckIn = widget.absence.statusCheckIn == "On Time"
-          ? successTextStyle
-          : dangerTextStyle;
-    }
-
-    if (widget.absence.statusCheckOut != null) {
-      textColorCheckOut = widget.absence.statusCheckOut == "On Time"
-          ? successTextStyle
-          : dangerTextStyle;
-    }
+    TextStyle textColorCheckOut = widget.absence.statusCheckOut == "On Time"
+        ? successTextStyle
+        : dangerTextStyle;
 
     return Container(
       decoration: BoxDecoration(
-          color: whiteColor,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 7,
-              offset: const Offset(3, 3),
-            ),
-          ]),
-      padding: const EdgeInsets.only(
-        top: 16,
-        bottom: 16,
-        left: 16,
-        right: 16,
+        color: whiteColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 7,
+            offset: const Offset(3, 3),
+          ),
+        ],
       ),
+      padding: const EdgeInsets.all(16),
       margin: const EdgeInsets.only(bottom: 12),
       child: Column(
         children: [
+          // 🔹 Tanggal & Badge
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -168,12 +142,12 @@ class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
                   borderRadius: BorderRadius.circular(100),
                 ),
                 child: Text(
-                  widget.absence.status!.toLowerCase() == "Present" ||
-                          widget.absence.status!.toLowerCase() == "hadir" ||
-                          widget.absence.status!.toLowerCase() == "presence"
+                  widget.absence.status?.toLowerCase() == "present" ||
+                          widget.absence.status?.toLowerCase() == "hadir" ||
+                          widget.absence.status?.toLowerCase() == "presence"
                       ? "Present"
-                      : widget.absence.status!.toLowerCase() == "revision"
-                          ? 'Revisi'
+                      : widget.absence.status?.toLowerCase() == "revision"
+                          ? "Revisi"
                           : widget.absence.status.toString(),
                   style: TextStyle(
                     color: textBadgeColor,
@@ -184,21 +158,23 @@ class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
               ),
             ],
           ),
-          const SizedBox(
-            height: 12,
-          ),
+          const SizedBox(height: 12),
+
+          // 🔹 Check In / Point / Out
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GestureDetector(
+              _buildAttendanceItem(
+                context,
+                icon: 'assets/ic_clockin_widget.svg',
+                title: 'Check In',
+                time: formatTime(widget.absence.checkIn),
+                style: textColorCheckIn,
                 onTap: () {
-                  // Periksa apakah data absensi kosong atau belum ada check-in
                   if (widget.absence.checkIn == null ||
                       widget.absence.status == "Kosong") {
-                    // Tampilkan snackbar jika tidak ada absensi
                     showCustomSnackbarDanger(context, 'Tidak ada data absensi');
                   } else {
-                    // Navigasi ke halaman detail jika absensi ada
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -208,39 +184,13 @@ class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
                     );
                   }
                 },
-                child: Row(
-                  children: [
-                    SvgPicture.asset(
-                      'assets/ic_clockin_widget.svg',
-                      width: 32,
-                    ),
-                    const SizedBox(
-                      width: 10,
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Check In',
-                          style: blackTextStyle.copyWith(
-                            fontSize: 10,
-                            fontWeight: semibold,
-                          ),
-                        ),
-                        const SizedBox(
-                          height: 2,
-                        ),
-                        Text(
-                          formatTime(widget.absence.checkIn),
-                          style: textColorCheckIn.copyWith(
-                              fontSize: 10, fontWeight: semibold),
-                        ),
-                      ],
-                    )
-                  ],
-                ),
               ),
-              GestureDetector(
+              _buildAttendanceItem(
+                context,
+                icon: 'assets/ic_check_point.svg',
+                title: 'Check Point',
+                time: formatTime(checkPointTime),
+                style: successTextStyle,
                 onTap: () {
                   if (widget.absence.checkIn == null ||
                       widget.absence.status == "Kosong") {
@@ -248,10 +198,6 @@ class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
                   } else {
                     final formattedDate = DateFormat('yyyy-MM-dd')
                         .format(widget.absence.absenceDate!);
-
-                    // print('formattedDate');
-                    // print(formattedDate);
-
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -261,49 +207,18 @@ class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
                     );
                   }
                 },
-                child: Row(
-                  children: [
-                    SvgPicture.asset(
-                      'assets/ic_check_point.svg',
-                      width: 32,
-                    ),
-                    const SizedBox(
-                      width: 10,
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Check Point',
-                          style: blackTextStyle.copyWith(
-                            fontSize: 10,
-                            fontWeight: semibold,
-                          ),
-                        ),
-                        const SizedBox(
-                          height: 2,
-                        ),
-                        Text(
-                          formatTime(checkPointTime),
-                          style: successTextStyle.copyWith(
-                            fontSize: 10,
-                            fontWeight: semibold,
-                          ),
-                        ),
-                      ],
-                    )
-                  ],
-                ),
               ),
-              GestureDetector(
+              _buildAttendanceItem(
+                context,
+                icon: 'assets/ic_clockout_widget.svg',
+                title: 'Check Out',
+                time: formatTime(widget.absence.checkOut),
+                style: textColorCheckOut,
                 onTap: () {
-                  // Periksa apakah data absensi kosong atau belum ada check-in
                   if (widget.absence.checkIn == null ||
                       widget.absence.status == "Kosong") {
-                    // Tampilkan snackbar jika tidak ada absensi
                     showCustomSnackbarDanger(context, 'Tidak ada data absensi');
                   } else {
-                    // Navigasi ke halaman detail jika absensi ada
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -313,40 +228,47 @@ class _CardHistoryAttendanceState extends State<CardHistoryAttendance> {
                     );
                   }
                 },
-                child: Row(
-                  children: [
-                    SvgPicture.asset(
-                      'assets/ic_clockout_widget.svg',
-                      width: 32,
-                    ),
-                    const SizedBox(
-                      width: 10,
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Check Out',
-                          style: blackTextStyle.copyWith(
-                            fontSize: 10,
-                            fontWeight: semibold,
-                          ),
-                        ),
-                        const SizedBox(
-                          height: 2,
-                        ),
-                        Text(
-                          formatTime(widget.absence.checkOut),
-                          style: textColorCheckOut.copyWith(
-                              fontSize: 10, fontWeight: semibold),
-                        ),
-                      ],
-                    )
-                  ],
-                ),
               ),
             ],
-          )
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAttendanceItem(
+    BuildContext context, {
+    required String icon,
+    required String title,
+    required String time,
+    required TextStyle style,
+    VoidCallback? onTap,
+  }) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final blackTextStyle = getBlackTextStyle(themeProvider.isDarkMode);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Row(
+        children: [
+          SvgPicture.asset(icon, width: 32),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title,
+                  style: blackTextStyle.copyWith(
+                    fontSize: 10,
+                    fontWeight: semibold,
+                  )),
+              const SizedBox(height: 2),
+              Text(time,
+                  style: style.copyWith(
+                    fontSize: 10,
+                    fontWeight: semibold,
+                  )),
+            ],
+          ),
         ],
       ),
     );

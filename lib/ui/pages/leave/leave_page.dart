@@ -186,22 +186,21 @@ class _LeavePageState extends State<LeavePage>
               ),
             ),
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 20),
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: CustomFilledButton(
-                title: 'Klik untuk mengajukan izin',
-                color: primaryColor,
-                onPressed: () {
-                  Navigator.pushNamed(context, '/apply-leave');
-                },
-              ),
-            ),
-          ),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+          child: CustomFilledButton(
+            title: 'Klik untuk mengajukan izin',
+            color: primaryColor,
+            onPressed: () {
+              Navigator.pushNamed(context, '/apply-leave');
+            },
+          ),
+        ),
       ),
     );
   }

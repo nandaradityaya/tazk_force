@@ -93,13 +93,16 @@ class EmployeeService {
       final userId = int.tryParse(userIdStr);
 
       // Buat URL endpoint dengan userId dinamis
+      final url = Uri.parse('$baseUrl/employees/user-id/$userId');
       final res = await http.get(
-        Uri.parse(
-            '$baseUrl/employees/user-id/$userId'), // URL endpoint yang diperbarui
+        url,
         headers: {
           'Authorization': token,
         },
       );
+      print('➡️ GET $url dipanggil');
+      // print('Status code: ${res.statusCode}');
+      // print('Response body: ${res.body}');
 
       // Print response untuk debugging
       // print('Status code: ${res.statusCode}');

@@ -126,22 +126,21 @@ class _OvertimePageState extends State<OvertimePage>
               ),
             ),
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 20),
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: CustomFilledButton(
-                title: 'Klik untuk mengajukan lembur',
-                color: primaryColor,
-                onPressed: () {
-                  Navigator.pushNamed(context, '/apply-overtime');
-                },
-              ),
-            ),
-          ),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+          child: CustomFilledButton(
+            title: 'Klik untuk mengajukan lembur',
+            color: primaryColor,
+            onPressed: () {
+              Navigator.pushNamed(context, '/apply-overtime');
+            },
+          ),
+        ),
       ),
     );
   }

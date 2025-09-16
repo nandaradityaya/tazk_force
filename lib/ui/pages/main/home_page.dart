@@ -6,7 +6,7 @@ import 'package:tazk_force/blocs/absence/absence_bloc.dart';
 import 'package:tazk_force/blocs/announcement/announcement_bloc.dart';
 import 'package:tazk_force/blocs/birthdate/birthdate_bloc.dart';
 import 'package:tazk_force/blocs/dashboard/dashboard_bloc.dart';
-import 'package:tazk_force/models/absence_model.dart';
+import 'package:tazk_force/models/check_point_model.dart';
 import 'package:tazk_force/models/dashboard_model.dart';
 import 'package:tazk_force/models/employee_model.dart';
 import 'package:tazk_force/models/office_model.dart';
@@ -328,7 +328,35 @@ class _HomePageState extends State<HomePage> {
 
                                 return Column(
                                   children: [
-                                    CardTodayAttendance(absence: lastAbsence),
+                                    FutureBuilder<CheckPointModel?>(
+                                      future: AbsenceService()
+                                          .getCheckPoints(
+                                            DateFormat('yyyy-MM-dd').format(
+                                                lastAbsence.absenceDate!),
+                                          )
+                                          .then((list) => list.isNotEmpty
+                                              ? list.first
+                                              : null),
+                                      builder: (context, snapshot) {
+                                        if (snapshot.connectionState ==
+                                            ConnectionState.waiting) {
+                                          return const StatusAttendanceLoading();
+                                        }
+
+                                        final checkPointTime =
+                                            snapshot.data != null
+                                                ? DateTime.tryParse(
+                                                    snapshot.data!.checkPoint)
+                                                : null;
+
+                                        return CardTodayAttendance(
+                                          absence: lastAbsence,
+                                          employee:
+                                              employee!, // langsung pakai employee dari Home
+                                          checkPointTime: checkPointTime,
+                                        );
+                                      },
+                                    ),
                                   ],
                                 );
                               } else if (state is AbsenceFailure) {
@@ -521,7 +549,10 @@ class _HomePageState extends State<HomePage> {
                               )
                             ]
                           : limitedAbsences.map((absence) {
-                              return CardHistoryAttendance(absence: absence);
+                              return CardHistoryAttendance(
+                                absence: absence,
+                                employee: employee!,
+                              );
                             }).toList(),
                     );
                   } else if (state is AbsenceFailure) {
